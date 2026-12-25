@@ -1,17 +1,24 @@
-# MisTrack — Phase 0.5 (CS1 Deterministic Pipeline)
+# MisTrack
 
-MisTrack Phase 0.5 implements the strictly local, zero-execution neuro-symbolic Python tutoring engine with adaptive DAG learning, a 28-rule research-grounded CS1 misconception database, a mathematical Reverse-AST firewall, and a dark-theme Streamlit Diagnostic Workbench (excluding Docker and deferring interactive Notional Machine visuals to Phase 1).
+**MisTrack** is a local-first, neuro-symbolic Python tutoring workbench built to help students
+**learn by practicing** — never by copying full solutions. It pairs deterministic static AST analysis (`ast.parse()`, never executing student code) with an adaptive prerequisite curriculum DAG, a Reverse-AST zero-code firewall, and a hybrid documentation RAG pipeline with two-pass fact-checking and hints-only pedagogy.
 
-## Core Architecture (Standard Component Nomenclature)
+---
 
-- **`FastAPIGateway`** (`backend/gateway.py`): Dual-pipeline mode router (`CS1` / `RAG`), sole SQLite coordinator, and telemetry API.
-- **`ASTExtractor`** (`backend/ast_extractor.py`): Static analysis via `ast.parse()` (never runs student code) extracting structural misconception vectors and safe `SyntaxError` diagnostics.
-- **`TaxonomyMatcher`** (`backend/taxonomy_matcher.py`): Queries `AST_TAXONOMY` in SQLite and binds matched vectors to Socratic rules, correct mental models, and Phase 1 `visual_trigger` hooks.
-- **`DAGRegressionEngine`** (`backend/dag_regression.py`): Tracks `failed_turns` (`k`), triggers prerequisite regression along `CURRICULUM_DAG` when `k >= threshold` (default `6`, configurable in UI), and unlocks forward mastery progression on clean passes.
-- **`ChromaRAGEngine`** (`backend/rag_engine.py`, `backend/rag_corpus.py`, `backend/ingest_docs.py`): Pipeline 03 — Advanced Domain-Specific RAG with query expansion, hybrid Dense Vector (`ChromaDB` when installed, or built-in pure-Python `local_hybrid` store) + BM25 retrieval, Reciprocal Rank Fusion (RRF), MMR reranking, and confidence-gated abstention over curated Python library docs (`pandas`, `numpy`, `scikit-learn`, `fastapi`, `pytorch`, `python_stdlib`) plus local `.md`/`.txt`/`.py` ingestion.
-- **`LLMAdapter`** (`backend/llm_adapter.py`): Dual-mode inference — local **Ollama** (with deterministic Socratic fallback) for `CS1`, and HTTPS **Cloud APIs** (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, with Ollama and grounded doc-synthesis fallback) for `RAG` mode (bypasses `ReverseASTGate` to allow runnable code examples and citations).
-- **`ReverseASTGate`** (`backend/reverse_ast_gate.py`): Separates `tutor_message` from `visual_trigger` and runs `ast.parse()` (plus code-fence/line-level leak checks) to guarantee zero executable Python code leakage in `CS1` mode.
-- **`StreamlitUI`** (`frontend/app.py`): Dark-theme Workbench with a live `CS1 Deterministic Tutor` / `Advanced Domain RAG` mode toggle.
+## Why MisTrack?
+
+Most AI coding assistants hand learners complete, copy-pasteable answers — and frequently hallucinate citations when retrieved documents don't match the question. MisTrack solves both problems:
+
+- **Hints & Techniques Only (Zero Full Code):** Live responses follow a structured self-study format — **Core Idea**, **Hints & Techniques**, **Why It Works**, and **Try It Yourself** — with fenced code blocks stripped automatically.
+- **Zero Code Execution:** Student snippets are parsed statically with Python's `ast` module — submitted code is never executed.
+- **Dual-Pipeline Design:**
+  - **Pipeline 02 — CS1 Deterministic Tutor:** Detects **28 research-grounded CS1 misconceptions**, adapts along a **10-node prerequisite DAG**, and enforces zero executable Python leakage through a mathematical **Reverse-AST Gate**.
+  - **Pipeline 03 — Grounded Domain RAG:** Hybrid Dense Vector (`ChromaDB` with automatic pure-Python `local_hybrid` fallback) + BM25 + Reciprocal Rank Fusion (RRF) + MMR reranking over curated documentation (`pandas`, `numpy`, `scikit-learn`, `fastapi`, `pytorch`, `python_stdlib`) plus custom `.md`/`.txt`/`.py` ingestion.
+- **Anti-Hallucination & Citation Verification:**
+  - Filters out generic single-word false matches (e.g., matching only `"data"` will not falsely pull unrelated docs) and drops low-relevance chunks before calling the LLM.
+  - Uses a low-temperature **two-pass Cloud verification step** (`draft` at `temperature=0.1` → `fact-check` at `temperature=0.0`) to catch factual errors and strip unsupported `[Source N]` citations.
+  - Labels every answer transparently as either **verified doc-grounded** or **general explanation (no doc citations)**.
+
 
 ## Ingesting Custom Documentation (Pipeline 03)
 
@@ -31,28 +38,57 @@ set GEMINI_API_KEY=your_key
 # or OPENAI_API_KEY / ANTHROPIC_API_KEY / MISTRACK_CLOUD_PROVIDER
 ```
 
-## Quick Start (Local, No Docker)
+## Quick Start
+
+### 1. Create a virtual environment & install dependencies
+
+**Windows (PowerShell):**
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+**Linux / macOS:**
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+*(Optional)* Install persistent ChromaDB (otherwise MisTrack uses its built-in pure-Python `local_hybrid` store):
+```bash
+pip install chromadb
+```
+
+### 2. Configure an LLM backend (optional)
+
+MisTrack works out of the box with deterministic fallback even without any LLM running. For full hints-only AI responses:
+
+- **Cloud API (fastest, ~2–9 s with two-pass fact-checking):**
+  ```powershell
+  # Windows PowerShell
+  $env:GEMINI_API_KEY = "YOUR_GEMINI_API_KEY"
+  $env:MISTRACK_CLOUD_PROVIDER = "gemini"
+  ```
+  Also supports `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` (auto-detected when set). **Never commit API keys to Git.**
+
+- **Local Ollama (offline):**
+  ```bash
+  ollama pull llama3.2:latest
+  # Optional: create the MisTrack hints-only Ollama persona
+  ollama create mistrack-tutor -f finetune/Modelfile
+  ```
+  MisTrack automatically detects installed local Ollama models if the default model is unavailable.
+
+### 3. Launch MisTrack
 
 ```bash
-# 1. Create and activate a virtual environment
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Linux/macOS: source .venv/bin/activate
-
-# 2. Install dependencies
-pip install -r requirements.txt
-
-# 3. (Optional) Pull a local Ollama model (fits comfortably in 8 GB VRAM)
-ollama pull qwen2.5-coder:7b
-
-# 4. Launch both FastAPIGateway (port 8000) and StreamlitUI (port 8501)
 python run_mistrack.py
 ```
 
-Open **http://127.0.0.1:8501** in your browser. Even if Ollama is not running, the **Deterministic Socratic Fallback** runs out of the box.
+On startup, `run_mistrack.py` automatically seeds SQLite, indexes the RAG documentation corpus, starts **FastAPI** on **http://127.0.0.1:8000**, and launches **Streamlit** on **http://localhost:8501**.
 
-## Running Automated Tests
-
-```bash
-pytest -v
-```
+- **Web UI:** http://localhost:8501
+- **Health Check:** http://localhost:8000/api/health
+- **Interactive API Docs:** http://localhost:8000/docs
