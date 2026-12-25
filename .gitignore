@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Secrets & environment
+.env
+.env.*
+*.env
+*.key
+
+# Runtime databases & vector indexes (auto-rebuilt by run_mistrack.py)
+data/mistrack.db
+data/mistrack.db-journal
+data/mistrack.db-wal
+data/mistrack.db-shm
+data/chroma_db/
+
+# Large fine-tuning model artifacts
+*.gguf
+*.safetensors
+*.bin
+finetune/mistrack-tutor-lora/
+finetune/mistrack-tutor-gguf/
+
+# Logs & OS junk
+*.log
+.DS_Store
+Thumbs.db
